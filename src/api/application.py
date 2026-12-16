@@ -162,6 +162,20 @@ def health_check():
 
 # ============== Calculator Service ==============
 
+from fastapi import FastAPI, Query, HTTPException
+from pydantic import BaseModel
+import logging
+
+logger = logging.getLogger(__name__)
+
+app = FastAPI(title="Calculator API", version="1.0.0")
+
+class CalculationResponse(BaseModel):
+    x: float
+    y: float
+    operation: str
+    result: float
+
 @app.get("/api/v1/calculator/divide", tags=["Calculator"], response_model=CalculationResponse)
 def divide_numbers(
     x: float = Query(..., description="Dividend"),
@@ -169,18 +183,18 @@ def divide_numbers(
 ):
     """
     Divide two numbers.
-    
-    ⚠️ **Known Issue**: No validation for division by zero.
     """
     logger.info(f"Calculator: {x} / {y}")
     
-    # BUG: No check for y=0, will cause ZeroDivisionError
+    # FIX: Validate divisor is not zero before division
+    if y == 0:
+        logger.error("Division by zero attempted")
+        raise HTTPException(status_code=400, detail="Division by zero is not allowed")
+    
     result = x / y
     
     logger.info(f"Calculator result: {result}")
     return CalculationResponse(x=x, y=y, operation="divide", result=result)
-
-
 @app.post("/api/v1/calculator/calculate", tags=["Calculator"], response_model=CalculationResponse)
 def calculate(request: CalculationRequest):
     """
